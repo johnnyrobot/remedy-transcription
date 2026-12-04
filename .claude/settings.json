@@ -153,7 +153,27 @@
       "Bash(git * --exec-path*)",
       "Bash(git * --upload-pack*)",
       "Bash(git * --receive-pack*)",
-      "Bash(git push *--exec=*)"
+      "Bash(git push *--exec=*)",
+      "Bash(git push *+*)",
+      "Bash(git push *--mirror*)",
+      "Bash(git push *--force*main*)",
+      "Bash(git push *main*--force*)",
+      "Bash(git push *-f *main*)",
+      "Bash(git push *main* -f*)",
+      "Bash(git difftool *)",
+      "Bash(git mergetool *)",
+      "Bash(git rebase *--exec*)",
+      "Bash(git rebase * -x *)",
+      "Bash(git rebase * -x)",
+      "Bash(git rebase -x *)",
+      "Bash(git bisect run *)",
+      "Bash(git submodule foreach *)",
+      "Bash(git grep *--open-files-in-pager*)",
+      "Bash(git grep * -O*)",
+      "Bash(git filter-branch *)",
+      "Bash(git send-email *)",
+      "Bash(git instaweb *)",
+      "Bash(git clone * -u *)"
     ]
   },
   "sandbox": {

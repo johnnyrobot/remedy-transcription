@@ -33,11 +33,11 @@ cargo test --manifest-path src-tauri/Cargo.toml
 - `cargo check` needs the frontend built and every sidecar in `src-tauri/binaries/` first: `tauri-build` checks each `externalBin`.
 - Rust is not installed on the dev Mac, and its tests bind local `httpmock` servers, which the sandbox blocks. CI is the Rust gate; say so in the PR rather than claiming a local Rust pass. Without `rustc`, pass the triple: `./scripts/fetch-sidecars.sh aarch64-apple-darwin`.
 - The `#[ignore]`d Gemini live probes spend money and need `GEMINI_API_KEY`. Run them only when the user asks.
-- npm, cargo and Hugging Face caches go to `.cache/` in the repo (set in `.claude/settings.json` `env`), so downloads stay out of the home folder.
+- `.claude/settings.json` `env` points the npm and cargo caches, and `HF_HOME` for any Hugging Face tooling, at `.cache/` under the directory you run from, so downloads stay out of the home folder; run from the repo root. transformers.js ignores `HF_HOME`: in Node it caches inside `node_modules`, and in the app it uses the webview's own cache.
 
 ## Releases
 
-Ship with `npm run release` (`scripts/build-release.sh`), never `npm run build`, which produces a signed but unnotarized `.dmg` that Gatekeeper refuses. Credentials live in a gitignored `.env.local`. A `v*` tag runs `release.yml`, and a published release is accepted only when `spctl` reports `source=Notarized Developer ID`. Details: the README's "Cutting a release". The user tags and publishes.
+Ship with `npm run release` (`scripts/build-release.sh`), never `npm run build`, which produces a signed but unnotarized `.dmg` that Gatekeeper refuses. Credentials live in a gitignored `.env.local`. In `release.yml`, a `v*` tag builds and publishes only when the signing secrets exist and `spctl` reports `source=Notarized Developer ID`. Every published release is then downloaded and checked again, which reports a bad release after the fact rather than blocking it. Details: the README's "Cutting a release". The user tags and publishes.
 
 ## Neutral naming
 

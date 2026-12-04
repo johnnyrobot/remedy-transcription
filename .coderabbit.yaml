@@ -33,22 +33,25 @@ reviews:
         and chunk resume must not double-bill. Sidecars (yt-dlp, ffmpeg,
         ffprobe) run with argument lists, never a shell string. The store
         must stay backward-compatible with data written by earlier versions.
-        Tests that need the network or a key stay #[ignore]d.
+        Tests that reach a real external service or need an API key stay
+        #[ignore]d; local httpmock servers are fine.
     - path: "scripts/**"
       instructions: |
         Sidecar fetch and the notarized release. Pinned SHA-256s in
         fetch-sidecars.sh are the trust anchor for binaries shipped inside
         the signed app: flag any new download without a pinned hash, or a
         hash changed without a matching mirror release. Sidecars must end up
-        mode 755. build-release.sh must keep notarizing, stapling and
-        checking spctl for "source=Notarized Developer ID"; flag anything
-        that could ship a signed but unnotarized build.
+        mode 755. build-release.sh must keep notarizing (notarytool),
+        stapling, and failing on a rejecting `spctl --assess` for both the
+        .app and the .dmg; flag anything that could ship a signed but
+        unnotarized build.
     - path: ".github/workflows/**"
       instructions: |
         CI and release for a public repo. Check least-privilege
         `permissions`, that secrets are never echoed and are used only in
         jobs that need them, that the client-term guard still runs, and that
-        the release workflow still verifies notarization before publishing.
+        the release workflow still checks notarization with spctl, both
+        before it publishes a build and on every published release.
     - path: "tools/check_client_terms.py"
       instructions: |
         Client-term guard for a public repo. Terms are stored only as salted
