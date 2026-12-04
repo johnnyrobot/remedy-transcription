@@ -27,12 +27,12 @@
     {
       "content": [
         {
-          "text": "Mary?Hi.Hello. I'm Susan Thompson, resource manager here.Hi, I'm Mary Hansen, and I'm applying for one of your kitchen jobs.Great.Here's a copy of my resume.Great. Have a seat, Mary.Thank you.Mary, do\u2026",
+          "text": "Dana?Hi.Hello. I'm Priya Ashcombe, resource manager here.Hi, I'm Dana Merrow, and I'm applying for one of your kitchen jobs.Great.Here's a copy of my resume.Great. Have a seat, Dana.Thank you.Dana, do\u2026",
           "annotations": [
             {
               "start_index": 0,
               "end_index": 5,
-              "text": "Mary?",
+              "text": "Dana?",
               "start_offset": "3.300s",
               "end_offset": "3.800s",
               "speaker": "spk:0",
@@ -68,7 +68,7 @@
             {
               "start_index": 19,
               "end_index": 24,
-              "text": "Susan",
+              "text": "Priya",
               "start_offset": "7.100s",
               "end_offset": "7.400s",
               "speaker": "spk:0",
@@ -77,7 +77,7 @@
             {
               "start_index": 25,
               "end_index": 34,
-              "text": "Thompson,",
+              "text": "Ashcombe,",
               "start_offset": "7.400s",
               "end_offset": "7.800s",
               "speaker": "spk:0",

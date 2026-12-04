@@ -106,7 +106,7 @@ export function createGeminiEngine(): TranscriptionEngine {
                         // every word continue the last one and folded the
                         // transcript into a single token, which
                         // `cleanCaptionText` then re-split only at `,.;:!?`:
-                        // "Helloeveryone. JohnnyFunghere". This engine is the
+                        // "Helloeveryone. Samhere". This engine is the
                         // adapter between the two conventions, so restoring the
                         // boundary belongs HERE — the normalizer's fold cannot
                         // be relaxed without breaking the local engine.
