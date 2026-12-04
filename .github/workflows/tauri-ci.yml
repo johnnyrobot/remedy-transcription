@@ -5,6 +5,29 @@ on:
   pull_request:
 
 jobs:
+  # This repo is public. The guard stores client identifiers only as salted
+  # hashes and never prints a matched term, so its output is safe in a public
+  # log. Its own unit tests run first, so a broken guard can't pass silently.
+  client-terms:
+    name: Client-term guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test the guard
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+
+      - name: Check tracked files for client identifiers
+        run: python3 tools/check_client_terms.py
+
   build-checks:
     name: Build checks
     runs-on: macos-latest

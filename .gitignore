@@ -71,3 +71,6 @@ firebase-debug.log
 
 # Screenshots / demo recordings — not part of source
 screenshots/
+
+# Python
+__pycache__/
