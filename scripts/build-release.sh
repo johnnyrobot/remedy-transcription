@@ -29,10 +29,14 @@ require_var APPLE_ID
 require_var APPLE_PASSWORD
 require_var APPLE_TEAM_ID
 
-if [[ ! -f src-tauri/binaries/yt-dlp-aarch64-apple-darwin ]]; then
-    echo "Fetching arm64 sidecars..."
-    ./scripts/fetch-sidecars.sh aarch64-apple-darwin
-fi
+# Always fetch, never "skip if present": these binaries get signed into the
+# .app, and fetch-sidecars.sh is what checks ffmpeg/ffprobe against their
+# pinned SHA-256s. A presence check let a retry after a failed or rejected
+# download sign whatever stale or unverified pair was left in the directory.
+# If verification fails, fetch-sidecars.sh exits non-zero and `set -e` stops
+# the release here, before anything is built or signed.
+echo "Fetching and verifying arm64 sidecars..."
+./scripts/fetch-sidecars.sh aarch64-apple-darwin
 
 echo "Building signed + notarized .dmg for aarch64-apple-darwin..."
 npm run tauri -- build --target aarch64-apple-darwin

@@ -78,6 +78,37 @@ class MatchingTest(unittest.TestCase):
         self.assertFalse(G.path_has_term("tests/test_heading_negatives.py", SYNTHETIC))
 
 
+class AbbreviationTest(unittest.TestCase):
+    """An ALL-CAPS abbreviation must match however it is glued to a word."""
+
+    ABBREV = frozenset({G.term_hash("qzv")})
+
+    def test_abbreviation_glued_onto_a_lowercase_word(self):
+        self.assertEqual(G.find_term_lines("see QZVchatbots here\n", self.ABBREV), [1])
+
+    def test_abbreviation_glued_onto_a_capitalized_word(self):
+        self.assertEqual(G.find_term_lines("see QZVChatbots here\n", self.ABBREV), [1])
+
+    def test_standalone_abbreviation(self):
+        self.assertEqual(G.find_term_lines("the QZV team\n", self.ABBREV), [1])
+
+    def test_glued_abbreviation_inside_a_path(self):
+        self.assertTrue(G.path_has_term("docs/QZVchatbots/notes.md", self.ABBREV))
+        self.assertTrue(G.path_has_term("src/QZVChatbots.ts", self.ABBREV))
+
+    def test_abbreviation_as_the_tail_of_a_longer_capital_run_does_not_match(self):
+        self.assertEqual(G.find_term_lines("XQZVchatbots\n", self.ABBREV), [])
+
+    def test_capitalized_word_is_not_split_after_its_capital(self):
+        """No new false positives: only a run of 2+ capitals is split off."""
+        hashes = frozenset({G.term_hash("orblax")})
+        self.assertEqual(G.find_term_lines("Zorblax and ZorblaxGroup\n", hashes), [])
+
+    def test_glued_phrase_still_matches_as_a_bigram(self):
+        hashes = frozenset({G.term_hash("qzv chatbots")})
+        self.assertEqual(G.find_term_lines("QZVchatbots\n", hashes), [1])
+
+
 class MainTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
