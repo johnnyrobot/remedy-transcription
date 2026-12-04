@@ -87,7 +87,9 @@ case "$TRIPLE" in
         ;;
 esac
 
-BIN_TMP="$(mktemp -d)"
+# An explicit template, because bare `mktemp -d` on macOS ignores $TMPDIR and
+# writes under /var/folders, which the agent sandbox does not allow.
+BIN_TMP="$(mktemp -d "${TMPDIR:-/tmp}/sidecars.XXXXXX")"
 
 # An ABSOLUTE mode, not a `+`/`u+` adjustment. Two different bugs meet here, and
 # only 755 fixes both:

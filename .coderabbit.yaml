@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+reviews:
+  profile: chill
+  path_filters:
+    - "!**/package-lock.json"
+    - "!src-tauri/Cargo.lock"
+    - "!src-tauri/icons/**"
+    - "!src-tauri/gen/**"
+    - "!src-tauri/binaries/**"
+    - "!**/*.png"
+    - "!**/*.icns"
+    - "!**/*.ico"
+    - "!**/*.wav"
+    - "!**/*.flac"
+  path_instructions:
+    - path: "frontend/**"
+      instructions: |
+        React 18 + TypeScript UI for a Tauri 2 app, tested with vitest
+        (*.test.ts / *.test.tsx next to the code). Check that Tauri invoke
+        calls match the Rust command names and argument shapes, that the
+        Whisper worker and model presets stay in sync with
+        src/config/transcription.ts (Rust parses it as the source of truth),
+        and that changed behaviour comes with a vitest test. Flag secrets or
+        API keys handled in the webview; the Gemini key belongs to the Rust
+        side and the OS keychain.
+    - path: "src-tauri/**"
+      instructions: |
+        Rust core of a Tauri 2 app. Check that Tauri commands validate paths
+        and inputs from the webview, that capabilities stay least-privilege,
+        and that errors reach the UI rather than panicking. In src/gemini/,
+        the API key comes from the OS keychain and must never be logged,
+        persisted elsewhere or sent anywhere but the Gemini API host; retries
+        and chunk resume must not double-bill. Sidecars (yt-dlp, ffmpeg,
+        ffprobe) run with argument lists, never a shell string. The store
+        must stay backward-compatible with data written by earlier versions.
+        Tests that need the network or a key stay #[ignore]d.
+    - path: "scripts/**"
+      instructions: |
+        Sidecar fetch and the notarized release. Pinned SHA-256s in
+        fetch-sidecars.sh are the trust anchor for binaries shipped inside
+        the signed app: flag any new download without a pinned hash, or a
+        hash changed without a matching mirror release. Sidecars must end up
+        mode 755. build-release.sh must keep notarizing, stapling and
+        checking spctl for "source=Notarized Developer ID"; flag anything
+        that could ship a signed but unnotarized build.
+    - path: ".github/workflows/**"
+      instructions: |
+        CI and release for a public repo. Check least-privilege
+        `permissions`, that secrets are never echoed and are used only in
+        jobs that need them, that the client-term guard still runs, and that
+        the release workflow still verifies notarization before publishing.
+    - path: "tools/check_client_terms.py"
+      instructions: |
+        Client-term guard for a public repo. Terms are stored only as salted
+        hashes: flag any plaintext term, in code, comments, tests or output.
+        It must never print a matched term. Changes to tokenizing or
+        ALLOWED_STRINGS need a test in tools/test_check_client_terms.py, and
+        must not weaken detection.
+    - path: ".claude/settings.json"
+      instructions: |
+        Security-sensitive agent sandbox and permission policy. Flag anything
+        that widens access: new allow rules, sandbox exclusions, network domains,
+        or read/write exceptions under the home folder. Deny rules must not be
+        removed or loosened without a stated reason.

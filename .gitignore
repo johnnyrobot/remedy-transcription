@@ -57,17 +57,27 @@ src-tauri/binaries/
 entities.json
 mempalace.yaml
 openmemory.md
-.claude/
+# Only the shared, reviewed settings are tracked; local overrides stay out.
+.claude/*
+!.claude/settings.json
+.claude/settings.local.json
 .cursor/
 .playwright-mcp/
+
+# Repo-local npm/cargo/Hugging Face caches (set in .claude/settings.json env)
+.cache/
 
 # Misc
 deno-announcement*.md
 firebase-debug.log
 
-# Ignore internal markdown (handoffs, AI docs); keep README
+# Ignore internal markdown (handoffs, plans, scratch); keep README and the
+# root docs below
 *.md
 !README.md
+!/CLAUDE.md
+!/AGENTS.md
+!/VISION.md
 
 # Screenshots / demo recordings — not part of source
 screenshots/
