@@ -216,6 +216,11 @@ jobs:
 
       - name: Install frontend dependencies
         run: npm --prefix frontend ci
+        env:
+          # onnxruntime-node (pulled in by @huggingface/transformers) downloads
+          # CUDA binaries on Linux x64 at install time, and that release asset
+          # now 404s. The app runs Whisper in the webview and never uses it.
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
 
       - name: Build frontend
         run: npm run frontend:build

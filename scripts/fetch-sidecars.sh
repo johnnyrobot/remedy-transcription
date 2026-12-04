@@ -45,12 +45,26 @@ esac
 ytdlp_url=""
 ffmpeg_url=""
 ffprobe_url=""
+# When set, the download must match this SHA-256 or the script fails.
+ffmpeg_sha256=""
+ffprobe_sha256=""
+
+# Apple Silicon ffmpeg/ffprobe come from our own pinned mirror, not upstream:
+# the previous source (osxexperts.net) deleted the pinned file (404) and
+# rate-limits CI (429). The mirror holds unmodified copies of Martin Riedl's
+# 9.1 release builds; see https://github.com/johnnyrobot/remedy-sidecars for
+# provenance and how to update. These binaries ship inside the signed .app,
+# so the hashes below are the trust anchor -- change them only together with
+# a new mirror release.
+SIDECAR_MIRROR="https://github.com/johnnyrobot/remedy-sidecars/releases/download"
 
 case "$TRIPLE" in
     aarch64-apple-darwin)
         ytdlp_url="https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos"
-        ffmpeg_url="https://www.osxexperts.net/ffmpeg81arm.zip"
-        ffprobe_url="https://www.osxexperts.net/ffprobe81arm.zip"
+        ffmpeg_url="$SIDECAR_MIRROR/ffmpeg-9.1-macos-arm64/ffmpeg.zip"
+        ffmpeg_sha256="1f66e9a690a7f1c9e60b012379f8869c11818d1797f45b21dbb2f2564ba61ae1"
+        ffprobe_url="$SIDECAR_MIRROR/ffmpeg-9.1-macos-arm64/ffprobe.zip"
+        ffprobe_sha256="6ef2df5f575042923a28537ab37adf936f28bf3e7b85de23a1447ed447ec1dbd"
         ;;
     x86_64-apple-darwin)
         ytdlp_url="https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos"
@@ -99,14 +113,31 @@ echo "Fetching yt-dlp -> $DEST/yt-dlp-${TRIPLE}${ext}"
 curl -fsSL --output "$DEST/yt-dlp-${TRIPLE}${ext}" "$ytdlp_url"
 chmod 755 "$DEST/yt-dlp-${TRIPLE}${ext}"
 
+# Fails the script unless $1 hashes to $2. A no-op when no hash is pinned.
+verify_sha256() {
+    local file="$1" expected="$2" actual
+    [[ -z "$expected" ]] && return 0
+    actual="$(shasum -a 256 "$file" | awk '{print $1}')"
+    if [[ "$actual" != "$expected" ]]; then
+        echo "SHA-256 mismatch for $(basename "$file")" >&2
+        echo "  expected: $expected" >&2
+        echo "  actual:   $actual" >&2
+        exit 1
+    fi
+    echo "SHA-256 verified: $(basename "$file")"
+}
+
 if [[ -n "$ffmpeg_url" ]]; then
     echo "Fetching ffmpeg -> $DEST/ffmpeg-${TRIPLE}${ext}"
     if [[ "$ffmpeg_url" == *.zip ]]; then
         curl -fsSL -o "$BIN_TMP/ffmpeg.zip" "$ffmpeg_url"
+        verify_sha256 "$BIN_TMP/ffmpeg.zip" "$ffmpeg_sha256"
         unzip -o -j "$BIN_TMP/ffmpeg.zip" -d "$BIN_TMP"
         cp "$BIN_TMP/ffmpeg" "$DEST/ffmpeg-${TRIPLE}${ext}"
     else
-        curl -fsSL -o "$DEST/ffmpeg-${TRIPLE}${ext}" "$ffmpeg_url"
+        curl -fsSL -o "$BIN_TMP/ffmpeg" "$ffmpeg_url"
+        verify_sha256 "$BIN_TMP/ffmpeg" "$ffmpeg_sha256"
+        cp "$BIN_TMP/ffmpeg" "$DEST/ffmpeg-${TRIPLE}${ext}"
     fi
     chmod 755 "$DEST/ffmpeg-${TRIPLE}${ext}"
 fi
@@ -115,10 +146,13 @@ if [[ -n "$ffprobe_url" ]]; then
     echo "Fetching ffprobe -> $DEST/ffprobe-${TRIPLE}${ext}"
     if [[ "$ffprobe_url" == *.zip ]]; then
         curl -fsSL -o "$BIN_TMP/ffprobe.zip" "$ffprobe_url"
+        verify_sha256 "$BIN_TMP/ffprobe.zip" "$ffprobe_sha256"
         unzip -o -j "$BIN_TMP/ffprobe.zip" -d "$BIN_TMP"
         cp "$BIN_TMP/ffprobe" "$DEST/ffprobe-${TRIPLE}${ext}"
     else
-        curl -fsSL -o "$DEST/ffprobe-${TRIPLE}${ext}" "$ffprobe_url"
+        curl -fsSL -o "$BIN_TMP/ffprobe" "$ffprobe_url"
+        verify_sha256 "$BIN_TMP/ffprobe" "$ffprobe_sha256"
+        cp "$BIN_TMP/ffprobe" "$DEST/ffprobe-${TRIPLE}${ext}"
     fi
     chmod 755 "$DEST/ffprobe-${TRIPLE}${ext}"
 fi

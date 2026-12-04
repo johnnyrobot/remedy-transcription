@@ -446,7 +446,10 @@ mod tests {
     }
 
     /// The REAL Gemini response, captured 29 Aug 2026 from a live
-    /// `gemini-3.5-transcribe` call on a two-speaker interview.
+    /// `gemini-3.5-transcribe` call on a two-speaker interview. The structure,
+    /// offsets and timings are as captured; the speakers' names in the text
+    /// were swapped for invented ones of the same length, so every
+    /// `start_index`/`end_index` still slices the text exactly.
     ///
     /// This is the test the whole structural-search design was waiting on. Two
     /// things it pins that the published docs got wrong:
