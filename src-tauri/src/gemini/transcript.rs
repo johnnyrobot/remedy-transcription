@@ -479,7 +479,7 @@ mod tests {
         // Densified to 0..n-1 despite the ids being `spk:0`/`spk:1`.
         assert!(turns.iter().all(|t| t.speaker < count));
 
-        assert!(full_text(&words).contains("Mary"));
+        assert!(full_text(&words).contains("Dana"));
     }
 
     /// A REAL response from a multi-chunk run, captured 29 Aug 2026 — the same

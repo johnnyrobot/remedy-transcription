@@ -128,7 +128,7 @@ describe("the gemini engine", () => {
      * every word boundary with one. Hand it Gemini's words unchanged and the
      * whole transcript folds into a single token; `cleanCaptionText` then
      * re-inserts a space only after `,.;:!?`, which is what shipped
-     * "Helloeveryone. JohnnyFunghere" into the SRT/VTT/TXT/JSON exports.
+     * "Helloeveryone. Samhere" into the SRT/VTT/TXT/JSON exports.
      *
      * This engine is the adapter between the two conventions, so restoring the
      * boundary is ITS job, not the normalizer's: the folding is load-bearing for
@@ -137,11 +137,11 @@ describe("the gemini engine", () => {
      */
     it("hands on words the token normalizer will keep separate", async () => {
         transcribeWithGemini.mockResolvedValue({
-            text: "Hello everyone. Johnny here",
+            text: "Hello everyone. Sam here",
             words: [
                 { text: "Hello", start: 0, end: 1 },
                 { text: "everyone.", start: 1, end: 2 },
-                { text: "Johnny", start: 2, end: 3 },
+                { text: "Sam", start: 2, end: 3 },
                 { text: "here", start: 3, end: 4 },
             ],
             speakers: { status: "unavailable", reason: "n/a" },
@@ -154,7 +154,7 @@ describe("the gemini engine", () => {
             normalizeWordTokens(result.transcript.words ?? []).map(
                 (token) => token.text,
             ),
-        ).toEqual(["Hello", "everyone.", "Johnny", "here"]);
+        ).toEqual(["Hello", "everyone.", "Sam", "here"]);
     });
 
     /** Gemini has no token stream, so `chunks` must be empty, never undefined. */
