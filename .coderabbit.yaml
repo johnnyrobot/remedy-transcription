@@ -52,11 +52,14 @@ reviews:
         jobs that need them, that the client-term guard still runs, and that
         the release workflow still checks notarization with spctl, both
         before it publishes a build and on every published release.
-    - path: "tools/check_client_terms.py"
+    - path: "tools/*client_terms*.py"
       instructions: |
-        Client-term guard for a public repo. Terms are stored only as salted
-        hashes: flag any plaintext term, in code, comments, tests or output.
-        It must never print a matched term. Changes to tokenizing or
+        Client-term guard for a public repo, and its hash helper. The salt
+        and term hashes come only from the CLIENT_TERMS_SALT and
+        CLIENT_TERMS_HASHES environment variables (repository secrets): flag
+        any plaintext term, salt or real digest in code, comments, tests or
+        output. Tests must use synthetic salts and terms. Neither tool may
+        print a matched term, the salt or a configured digest. Changes to tokenizing or
         ALLOWED_STRINGS need a test in tools/test_check_client_terms.py, and
         must not weaken detection.
     - path: ".claude/settings.json"

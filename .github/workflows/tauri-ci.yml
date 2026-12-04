@@ -5,13 +5,19 @@ on:
   pull_request:
 
 jobs:
-  # This repo is public. The guard stores client identifiers only as salted
-  # hashes and never prints a matched term, so its output is safe in a public
-  # log. Its own unit tests run first, so a broken guard can't pass silently.
+  # This repo is public. The guard matches client identifiers only as salted
+  # hashes, and the salt and hashes live in the CLIENT_TERMS_SALT and
+  # CLIENT_TERMS_HASHES secrets, not in the tree. It never prints a matched
+  # term, the salt or a digest, so its output is safe in a public log. Its own
+  # unit tests run first (with synthetic values, no secrets), so a broken guard
+  # can't pass silently.
   client-terms:
     name: Client-term guard
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # This job holds the guard secrets; keep its token read-only.
+    permissions:
+      contents: read
 
     steps:
       - name: Check out repository
@@ -25,7 +31,20 @@ jobs:
       - name: Test the guard
         run: python3 -m unittest discover -s tools -p 'test_*.py' -v
 
+      # The secrets reach this step only. CLIENT_TERMS_REQUIRED is "1" where
+      # the secrets must exist: a push to main, or a PR from a branch of this
+      # repo that Dependabot didn't trigger. There, missing secrets fail the
+      # job. Fork PRs and Dependabot runs get no repository secrets, so the
+      # flag is empty and the guard skips with a notice instead.
       - name: Check tracked files for client identifiers
+        env:
+          CLIENT_TERMS_SALT: ${{ secrets.CLIENT_TERMS_SALT }}
+          CLIENT_TERMS_HASHES: ${{ secrets.CLIENT_TERMS_HASHES }}
+          CLIENT_TERMS_REQUIRED: >-
+            ${{ ((github.event_name == 'push' && github.ref == 'refs/heads/main')
+            || (github.event_name == 'pull_request'
+            && github.event.pull_request.head.repo.full_name == github.repository
+            && github.actor != 'dependabot[bot]')) && '1' || '' }}
         run: python3 tools/check_client_terms.py
 
   build-checks:

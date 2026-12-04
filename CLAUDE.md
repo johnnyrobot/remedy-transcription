@@ -9,7 +9,7 @@ Remedy Transcription is a Tauri 2 desktop app: a React/TypeScript UI over a Rust
 - `frontend/`: React + TypeScript + Vite UI. Local Whisper runs in a web worker via `@huggingface/transformers`; models download from Hugging Face on first use. Tests are vitest, next to the code (`*.test.ts(x)`).
 - `src-tauri/`: Rust core. `src/gemini/` is the Gemini cloud engine (client, chunking, credentials in the OS keychain), `src/sidecar.rs` runs yt-dlp/ffmpeg/ffprobe, `src/store.rs` is persistence, `src/commands.rs` holds the Tauri commands.
 - `scripts/fetch-sidecars.sh`: downloads the sidecars into `src-tauri/binaries/`; the Apple Silicon ffmpeg/ffprobe are pinned by SHA-256. `scripts/build-release.sh`: the signed, notarized release.
-- `tools/check_client_terms.py`: the client-term guard (stdlib Python).
+- `tools/check_client_terms.py`: the client-term guard (stdlib Python). `tools/client_terms_hash.py` computes its hash secret.
 - `.github/workflows/`: `tauri-ci.yml` (guard, macOS/Windows/Linux build checks), `release.yml` (notarized build and verification).
 
 ## Commands
@@ -41,7 +41,25 @@ Ship with `npm run release` (`scripts/build-release.sh`), never `npm run build`,
 
 ## Neutral naming
 
-This repo is public. Use neutral or synthetic names everywhere: code, docs, tests, fixtures, filenames, branch names, commit messages, PR text and comments. Institution, client and person names never appear. `tools/check_client_terms.py` scans tracked files and paths against hashed terms in CI; run `python3 tools/check_client_terms.py` before every commit and treat a hit as a blocker. When it flags a line, reword it; add to `ALLOWED_STRINGS` only for a genuine non-client collision. The guard never sees commit messages, branch names or PR text: keeping those neutral is your job.
+This repo is public. Use neutral or synthetic names everywhere: code, docs, tests, fixtures, filenames, branch names, commit messages, PR text and comments. Institution, client and person names never appear. `tools/check_client_terms.py` scans tracked files and paths against hashed terms in CI; run `python3 tools/check_client_terms.py` before every commit and treat a hit as a blocker (without the secrets it only prints a skip notice; see "Guard secrets"). When it flags a line, reword it; add to `ALLOWED_STRINGS` only for a genuine non-client collision. The guard never sees commit messages, branch names or PR text: keeping those neutral is your job.
+
+### Guard secrets
+
+The guard's salt and hashes are not in the tree. It reads them from two environment variables, which CI fills from repository secrets of the same names:
+
+- `CLIENT_TERMS_SALT`: the salt, a string.
+- `CLIENT_TERMS_HASHES`: lowercase hex SHA-256 digests, comma- or whitespace-separated. Anything else fails the guard; the error never echoes the value.
+
+Behaviour when either value is missing:
+
+- CI sets `CLIENT_TERMS_REQUIRED=1` on a push to `main` and on a PR from a branch of this repo not triggered by Dependabot. There the guard fails (exit 2).
+- Fork PRs, Dependabot PRs and local runs: the guard skips with a notice (exit 0). Agents never get the values, so a local run skips; CI is the gate.
+
+Only the user sets or rotates the secrets. Agents must never write, print or log a salt, a hash value or a client term, and never try to recover one. To rotate, the user:
+
+1. Makes a new salt with `python3 -c "import secrets; print(secrets.token_hex(32))"` and stores it as `CLIENT_TERMS_SALT`.
+2. Lists the terms one per line in a file outside the repo (plurals and variants as their own lines), then runs `python3 tools/client_terms_hash.py < that-file`. It takes the salt from `CLIENT_TERMS_SALT` or prompts for it without echo, and prints only the comma-separated digests.
+3. Stores that line as `CLIENT_TERMS_HASHES`, and adds both as Dependabot secrets too if Dependabot PRs should run the guard.
 
 ## Data
 
