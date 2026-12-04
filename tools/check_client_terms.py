@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """Fail when a tracked file or path contains a client identifier.
 
-This repository is public, so the tree must not name a customer. The guarded
-terms are the client-name group from Remedy Server's guard (same salt, same
-design). Sector words are deliberately NOT guarded here: this app openly
-targets education, so they would flag legitimate README text.
+This repository is public, so the tree must not name a customer. Only client
+names, abbreviations and domain stems are guarded; general words describing
+who the app is for are intentionally not.
 
 The terms are stored only as salted SHA-256 hashes of normalized, lowercased
 word n-grams (1-3 words), so this file never republishes them. Matching is

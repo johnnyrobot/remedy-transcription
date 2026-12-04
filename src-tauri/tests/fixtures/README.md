@@ -12,4 +12,4 @@ They were generated with macOS `say`, using the built-in "Daniel" and
 sherpa-onnx implementation") for the diarization tests. The test comment that
 recorded this was deleted along with the Rust diarization code in 46a0e33.
 
-No test references these files at the moment.
+Since 46a0e33 no test loads them; `git grep two_speakers -- '*.rs'` shows any new use.
