@@ -23,9 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_client_terms as G  # noqa: E402
 
 SALT = "synthetic-test-salt"
-SYNTHETIC = G.TermSet(
-    SALT, frozenset({G.term_hash("zorblax", SALT), G.term_hash("quintar vell", SALT)})
-)
+
+
+def _terms(*terms: str) -> G.TermSet:
+    """A TermSet of made-up terms under the synthetic salt."""
+    return G.TermSet(SALT, frozenset(G.term_hash(t, SALT) for t in terms))
+
+
+SYNTHETIC = _terms("zorblax", "quintar vell")
 # The guard's configuration as CI passes it: comma-separated digests.
 ENV = {
     G.SALT_ENV: SALT,
@@ -88,7 +93,7 @@ class MatchingTest(unittest.TestCase):
 class AbbreviationTest(unittest.TestCase):
     """An ALL-CAPS abbreviation must match however it is glued to a word."""
 
-    ABBREV = G.TermSet(SALT, frozenset({G.term_hash("qzv", SALT)}))
+    ABBREV = _terms("qzv")
 
     def test_abbreviation_glued_onto_a_lowercase_word(self):
         self.assertEqual(G.find_term_lines("see QZVchatbots here\n", self.ABBREV), [1])
@@ -108,11 +113,11 @@ class AbbreviationTest(unittest.TestCase):
 
     def test_capitalized_word_is_not_split_after_its_capital(self):
         """No new false positives: only a run of 2+ capitals is split off."""
-        hashes = G.TermSet(SALT, frozenset({G.term_hash("orblax", SALT)}))
+        hashes = _terms("orblax")
         self.assertEqual(G.find_term_lines("Zorblax and ZorblaxGroup\n", hashes), [])
 
     def test_glued_phrase_still_matches_as_a_bigram(self):
-        hashes = G.TermSet(SALT, frozenset({G.term_hash("qzv chatbots", SALT)}))
+        hashes = _terms("qzv chatbots")
         self.assertEqual(G.find_term_lines("QZVchatbots\n", hashes), [1])
 
 

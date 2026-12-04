@@ -71,6 +71,10 @@ class TermSet:
     salt: str
     hashes: frozenset[str]
 
+    def matches(self, text: str) -> bool:
+        """True when a line or path contains one of the hashed terms."""
+        return bool(_text_ngram_hashes(text, self.salt) & self.hashes)
+
 
 def normalize_term(term: str) -> str:
     """A term's lowercased alphanumeric words, space-joined."""
@@ -78,7 +82,7 @@ def normalize_term(term: str) -> str:
 
 
 def term_hash(term: str, salt: str) -> str:
-    """Hash a term the way the guard stores it (salt + normalized term)."""
+    """The digest the guard matches a term by: SHA-256 of salt + normalized term."""
     return hashlib.sha256((salt + normalize_term(term)).encode("utf-8")).hexdigest()
 
 
@@ -102,7 +106,7 @@ def _text_ngram_hashes(line: str, salt: str) -> set[str]:
 
 def path_has_term(path: str, terms: TermSet) -> bool:
     """True when a repo-relative path contains a hashed term."""
-    return bool(_text_ngram_hashes(path, terms.salt) & terms.hashes)
+    return terms.matches(path)
 
 
 def find_term_lines(text: str, terms: TermSet) -> list[int]:
@@ -110,7 +114,7 @@ def find_term_lines(text: str, terms: TermSet) -> list[int]:
     return [
         lineno
         for lineno, line in enumerate(text.splitlines(), start=1)
-        if _text_ngram_hashes(line, terms.salt) & terms.hashes
+        if terms.matches(line)
     ]
 
 

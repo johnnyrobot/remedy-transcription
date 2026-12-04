@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import io
+import os
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -18,6 +20,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import check_client_terms as G  # noqa: E402
 import client_terms_hash as H  # noqa: E402
+
+HELPER = Path(__file__).resolve().parent / "client_terms_hash.py"
 
 SALT = "synthetic-helper-salt"
 TERMS = ["Zorblax", "Quintar Vell", "QZV"]
@@ -97,6 +101,24 @@ class HelperTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertEqual(out, "")
         self.assertIn("no terms", err)
+
+    def test_refuses_to_read_the_salt_from_stdin_without_a_terminal(self):
+        """getpass falls back to stdin when there is no terminal, which would
+        take the first term as the salt. The helper must refuse instead."""
+        env = {k: v for k, v in os.environ.items() if k != G.SALT_ENV}
+        proc = subprocess.run(
+            [sys.executable, str(HELPER)],
+            input="Zorblax\nQuintar Vell\n",
+            capture_output=True,
+            text=True,
+            env=env,
+            start_new_session=True,  # no controlling terminal
+            timeout=30,
+        )
+        self.assertEqual(proc.returncode, 2, proc.stderr)
+        self.assertEqual(proc.stdout, "")
+        self.assertIn(G.SALT_ENV, proc.stderr)
+        self.assertNotIn("zorblax", proc.stderr.lower())
 
     def test_output_configures_the_guard(self):
         """Pasting the output into CLIENT_TERMS_HASHES makes the guard match."""

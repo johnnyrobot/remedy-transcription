@@ -59,9 +59,9 @@ reviews:
         CLIENT_TERMS_HASHES environment variables (repository secrets): flag
         any plaintext term, salt or real digest in code, comments, tests or
         output. Tests must use synthetic salts and terms. Neither tool may
-        print a matched term, the salt or a configured digest. Changes to tokenizing or
-        ALLOWED_STRINGS need a test in tools/test_check_client_terms.py, and
-        must not weaken detection.
+        print a matched term, the salt or a configured digest. Changes to
+        tokenizing or ALLOWED_STRINGS need a test in
+        tools/test_check_client_terms.py, and must not weaken detection.
     - path: ".claude/settings.json"
       instructions: |
         Security-sensitive agent sandbox and permission policy. Flag anything
