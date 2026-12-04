@@ -43,6 +43,13 @@ ALLOWED_STRINGS: tuple[str, ...] = ()
 
 _WORD = re.compile(r"[a-z0-9]+")
 _CAMEL_WORD = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+# _CAMEL_WORD reads "ABCchatbots" as "AB" + "Cchatbots", so an abbreviation
+# glued onto a lowercase word loses its last letter. This pass keeps a maximal
+# run of 2+ capitals whole and emits the lowercase remainder on its own. A lone
+# capital stays with its word ("Word" stays "word"). "ABCWord" is ambiguous and
+# this pass reads it as "abcw" + "ord"; _CAMEL_WORD covers "abc" + "word".
+_GLUED_ACRONYM = re.compile(r"[A-Z]{2,}(?=[a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
+_CASED_TOKENIZERS = (_CAMEL_WORD, _GLUED_ACRONYM)
 
 
 def term_hash(term: str) -> str:
@@ -60,11 +67,13 @@ def _ngram_hashes(words: list[str]) -> set[str]:
 
 
 def _text_ngram_hashes(line: str) -> set[str]:
-    """N-gram hashes of a line, tokenized twice: on non-alphanumerics, and
-    additionally splitting camelCase/ACRONYMWord so joined words match too."""
-    plain = _WORD.findall(line.lower())
-    camel = [w.lower() for w in _CAMEL_WORD.findall(line)]
-    return _ngram_hashes(plain) | _ngram_hashes(camel)
+    """N-gram hashes of a line, tokenized three ways: on non-alphanumerics;
+    splitting camelCase/ACRONYMWord; and splitting an ACRONYM off a lowercase
+    word glued to it ("ABCchatbots"), so joined words match too."""
+    out = _ngram_hashes(_WORD.findall(line.lower()))
+    for tokenizer in _CASED_TOKENIZERS:
+        out |= _ngram_hashes([w.lower() for w in tokenizer.findall(line)])
+    return out
 
 
 def path_has_term(path: str, hashes: frozenset[str]) -> bool:
