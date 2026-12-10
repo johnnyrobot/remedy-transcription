@@ -1,6 +1,8 @@
 # Agent rules
 
-These rules apply to every agent working in this repo. They override defaults.
+These rules apply to every agent working in this repo. They override defaults. Each boundary rule says what it protects, so you can tell what it is for when a case it didn't foresee comes up.
+
+The project is parked (owner, 2026-12-07): work happens here only when a brief asks for it.
 
 ## Project
 
@@ -45,20 +47,19 @@ This repo is public. Use neutral or synthetic names everywhere: code, docs, test
 
 ## Data
 
-Use public or synthetic audio and transcripts only.
+Use public or synthetic audio and transcripts only. This repo is public, so anything committed is published.
 
 ## Models
 
 - Provider: Claude. Engineering work uses the `mattpocock-skills` skills (`tdd`, `diagnosing-bugs`, `code-review`, `pr`, and the rest).
 - Reach other models only through the loopback tunnels: 127.0.0.1:12346 (Studio) and 127.0.0.1:12345 (M2).
 - Send `"stream": true` on every request.
-- Use local (non-`:cloud`) model tags.
-- If a port is down, report it and stop.
-- Hard limits: no model processes on the dev Mac (Ollama, MLX, llama.cpp and the like), nothing on port 11434, and no SSH or `launchctl` to the model hosts.
+- Port 11434 is off limits, with no exception: it is this Mac's own Ollama, signed in to Ollama Cloud, so anything sent there can leave the machine. For the same reason, use local tags only, never `:cloud` ones.
+- If a port is down, report it and stop. The tunnels and the model hosts belong to MausBot: no model processes on the dev Mac (Ollama, MLX, llama.cpp and the like), and no SSH or `launchctl` to the model hosts.
 
 ## Sandbox and account isolation
 
-Work inside this repo and its worktrees; that is the whole boundary.
+The owner's Mac account is out of bounds; this repo and its worktrees are the whole workspace.
 
 - Leave the rest of the home folder alone: `~/.ssh`, `~/.aws`, `~/.config`, `~/.gitconfig`, `~/.coderabbit`, `~/Library`, the keychain, shell rc files, other projects.
 - One read-only exception: `sandbox.filesystem.allowRead` re-opens `~/Library/Application Support/fnm`, where fnm keeps the Node installs; without it no `node` or `npm` command runs in the sandbox. The rest of `~/Library` stays denied, and nothing there is writable.
@@ -70,6 +71,8 @@ Work inside this repo and its worktrees; that is the whole boundary.
 
 ## git and gh
 
+Each command must be approvable on its own, and only a plain `git …` runs outside the sandbox with the owner's identity.
+
 - Run each git command on its own: no chains, pipes, subshells or heredocs around git.
 - Pass PR, issue and commit text with `--body-file` (or `-F`), and write those files with the editor tool, not heredocs or `sed -i`.
 - Identity: `johnnyrobot <174211481+johnnyrobot@users.noreply.github.com>`. `.claude/settings.json` sets it through `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL`, `GIT_COMMITTER_NAME` and `GIT_COMMITTER_EMAIL` in `env`. Start every git command with `git`: a command with an env-variable prefix misses the `git *` sandbox exclusion and runs sandboxed. `git -c` and `git config` are denied; leave git config unchanged.
@@ -77,15 +80,11 @@ Work inside this repo and its worktrees; that is the whole boundary.
 - Push `main` only fast-forward; never force-push it.
 - Delete remote branches only when asked, and never with a colon refspec (`git push origin :branch`). No permission rule can express that form, so this line is the guard.
 
-## Pull requests
+## Pull requests and review
 
-Open a PR when the work is complete. Open it as a draft first: CodeRabbit skips drafts, so request its review with an `@coderabbitai review` comment.
+Each change gets one completion check, at its final commit:
 
-Before marking a PR ready:
+- MausBot runs the CodeRabbit gate once: `coderabbit review --agent --committed --base-commit "$(git merge-base origin/main HEAD)" --gate major` (exit 2 means a major or critical finding). If the CLI refuses for quota, the branch waits for the next review window, or MausBot asks for the CodeRabbit GitHub review with an `@coderabbitai review` comment (it skips drafts).
+- When the change alters behavior, the Remedy reviewer does one spec check against the ticket. Docs-only changes get no spec check.
 
-1. Run `coderabbit review --agent --base main --gate major` as a plain command (the `code-review` skill). Exit 2 means a major or critical finding. If local `main` lags `origin/main`, pass `--base origin/main`. If the CLI refuses for quota, write "CLI refused (quota)" in the PR and rely on the CodeRabbit GitHub check.
-2. Run `mattpocock-skills:code-review` alongside it.
-3. Fix or answer every finding from both, in the PR body.
-4. Wait for CI to go green.
-
-A PR is ready only once it is reviewed and CI is green. The user merges.
+So the builder skips CodeRabbit and code-review runs along the way and hands over a tested branch with its PR body. Push and open a PR (as a draft is fine) only when your brief says so. Fix or answer every gate finding in the PR body. A PR is ready once the gate has run and CI is green; MausBot or the owner merges.
